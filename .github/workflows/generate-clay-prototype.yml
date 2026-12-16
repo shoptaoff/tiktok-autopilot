@@ -27,6 +27,7 @@ jobs:
         if: success()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           pip install requests
           python - <<'PY'
@@ -34,11 +35,15 @@ jobs:
           api = "https://api.telegram.org/bot" + os.environ["TELEGRAM_BOT_TOKEN"]
           updates = requests.get(api + "/getUpdates", params={"limit": 50, "timeout": 0}, timeout=30)
           updates.raise_for_status()
+          saved_chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
           messages = [u.get("message") or u.get("edited_message") for u in updates.json().get("result", [])]
           messages = [m for m in messages if m]
-          if not messages:
-              raise RuntimeError("Abre el bot de Telegram y envíale /start antes de ejecutar el prototipo.")
-          chat_id = messages[-1]["chat"]["id"]
+          if saved_chat_id:
+              chat_id = int(saved_chat_id)
+          elif messages:
+              chat_id = messages[-1]["chat"]["id"]
+          else:
+              raise RuntimeError("Falta TELEGRAM_CHAT_ID en GitHub Secrets.")
           with open("out/clay-prototype.mp4", "rb") as video:
               response = requests.post(api + "/sendVideo",
                   data={"chat_id": chat_id, "caption": "🧸 Prototipo de animación estilo plastilina 2.5D"},
