@@ -35,7 +35,7 @@ Esta fase prepara el concepto y los prompts; todavía no genera los clips ni pub
 
 ## Tercera fase: generador de vídeo mediante código
 
-Se ha añadido un prototipo de renderizado en la nube con Remotion y React. Genera un vídeo vertical de 30 segundos (1080 × 1920), con seis escenas animadas, gráficos originales, narración sintética en español mediante Edge TTS y una banda sonora ambiental sintetizada por código. El render se ejecuta en GitHub Actions, no en el ordenador del usuario.
+Se ha añadido un prototipo de renderizado en la nube con Remotion y React. Genera un vídeo vertical de 30 segundos (1080 × 1920), con seis escenas animadas, cambios visuales rítmicos aproximadamente cada 0,3 segundos, textos cinéticos, impactos, flashes, cámara dinámica, narración acelerada y una base electrónica original a 120 BPM. El render se ejecuta en GitHub Actions, no en el ordenador del usuario.
 
 ### Probar el primer vídeo
 
