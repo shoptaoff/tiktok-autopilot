@@ -178,10 +178,10 @@ def main():
  for attempt in range(3):
   idea=create_concept(trends,{"used":history.get("used",[])+rejected})
   preview=("🎬 PROPUESTA DE VÍDEO\\n\\n"
-    f"**Tema:** {idea['trend']}\\n"
-    f"**Por qué:** {idea.get('why','')}\\n"
-    f"**Gancho:** {idea.get('hook','')}\\n\\n"
-    f"**Narración:** {idea.get('narration','')}\\n\\n"
+    f"📌 Tema: {idea['trend']}\\n"
+    f"💡 Por qué: {idea.get('why','')}\\n"
+    f"🪝 Gancho: {idea.get('hook','')}\\n\\n"
+    f"🎙️ Narración: {idea.get('narration','')}\\n\\n"
     "¿Qué hacemos con esta idea?")
   choice=send_for_review(TELEGRAM_BOT_TOKEN,chat,preview)
   if choice=="yes":
