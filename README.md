@@ -78,3 +78,16 @@ Se ha añadido una composición independiente llamada **ClayPrototype**, sin mod
 4. El vídeo de prueba (15 segundos) se enviará al chat de Telegram del bot y también quedará como artefacto durante 7 días.
 
 Es una primera prueba visual hecha con formas y animación por código; no utiliza un modelo generativo de vídeo ni personajes 3D reales. Sirve para validar la dirección artística y el tipo de movimiento antes de integrarlo en el generador de tendencias.
+
+
+## Aprobación desde Telegram
+
+Las propuestas de **Trend scout** y las ideas del workflow **Generate trend-based video** ahora incluyen botones de Telegram:
+
+- **Me gusta**: acepta la idea. En el generador de tendencias, continúa con la creación y el render del vídeo.
+- **Prefiero otra**: descarta la propuesta de esa sesión y solicita otra idea de un contexto diferente (hasta tres intentos).
+- **Cancelar**: detiene esa ejecución sin renderizar ni guardar el concepto como vídeo utilizado.
+
+El generador de tendencias no añade la idea al historial de conceptos usados hasta que ha sido aprobada y se ha preparado el vídeo. El prototipo de plastilina también pide una valoración al terminar de enviarlo.
+
+**Importante:** GitHub Actions no mantiene el bot encendido permanentemente. La ejecución espera tu respuesta durante un máximo de 15 minutos; si no pulsas ningún botón, se detiene automáticamente. Los botones funcionan en el chat del bot mientras esa ejecución siga activa. En Trend scout, aprobar confirma que te gusta la propuesta, pero no inicia por sí solo el workflow de renderizado.
