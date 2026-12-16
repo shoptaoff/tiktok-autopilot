@@ -6,7 +6,7 @@ from telegram_review import send_for_review
 GEMINI_API_KEY=os.environ["GEMINI_API_KEY"]
 TELEGRAM_BOT_TOKEN=os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_API=f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
-GEMINI_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+GEMINI_MODELS=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]
 TRENDS_RSS="https://trends.google.com/trending/rss?geo=ES"
 PALETTE=["#58e8ff","#ffbd55","#a78bfa","#68f0bd","#ff648f","#ff8755"]
 ALLOWED={"svg","g","path","circle","rect","ellipse","line","polyline","polygon","defs","linearGradient","radialGradient","stop","clipPath","mask","filter","feGaussianBlur","feDropShadow","text","tspan"}
@@ -102,25 +102,37 @@ Devuelve SOLO JSON válido con:
 Los seis SVG deben ser distintos entre sí y directamente reconocibles como escenas de la tendencia.
 """
  payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.8}}
- # Gemini puede devolver 503/429 cuando hay mucha demanda. Reintentamos
- # con espera progresiva para no cancelar todo el workflow al primer fallo.
- retry_delays=[5,15,30]
+ # Si el modelo principal está saturado, probamos un segundo modelo
+ # Flash-Lite compatible antes de cancelar el workflow.
+ retry_delays=[5,15]
  r=None
- for attempt in range(len(retry_delays)+1):
-  try:
-   r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
-   if r.ok:
-    break
-   if r.status_code not in (429,500,502,503,504):
-    raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
-   detail=f"HTTP {r.status_code}: {r.text[:300]}"
-  except requests.RequestException as exc:
-   detail=f"error de conexión: {exc}"
-  if attempt>=len(retry_delays):
-   raise RuntimeError(f"Gemini sigue sin estar disponible tras {attempt+1} intentos ({detail}). Vuelve a ejecutar el workflow más tarde; no se ha generado ni guardado ningún concepto.")
-  wait=retry_delays[attempt]
-  print(f"Gemini temporalmente no disponible ({detail}). Reintento {attempt+2}/4 en {wait} segundos...",flush=True)
-  time.sleep(wait)
+ failures=[]
+ for model in GEMINI_MODELS:
+  model_url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+  model_ok=False
+  for attempt in range(len(retry_delays)+1):
+   try:
+    candidate=requests.post(model_url,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
+    if candidate.ok:
+     r=candidate
+     model_ok=True
+     print(f"Gemini disponible: {model}",flush=True)
+     break
+    if candidate.status_code not in (429,500,502,503,504):
+     raise RuntimeError(f"Gemini HTTP {candidate.status_code}: {candidate.text[:700]}")
+    detail=f"HTTP {candidate.status_code}: {candidate.text[:250]}"
+   except requests.RequestException as exc:
+    detail=f"error de conexión: {exc}"
+   failures.append(f"{model}: {detail}")
+   if attempt<len(retry_delays):
+    wait=retry_delays[attempt]
+    print(f"{model} temporalmente no disponible ({detail}). Reintento {attempt+2}/3 en {wait} segundos...",flush=True)
+    time.sleep(wait)
+  if model_ok:
+   break
+  print(f"{model} no responde; probando el siguiente modelo compatible...",flush=True)
+ if r is None:
+  raise RuntimeError("Gemini no está disponible en los modelos probados. "+ " | ".join(failures)+". Vuelve a ejecutar el workflow más tarde; no se ha generado ni guardado ningún concepto.")
  data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
  if data.get("NO_NEW_CONCEPT"): raise RuntimeError("No hay conceptos suficientemente nuevos. No se generará un vídeo repetido.")
  concept=normalize_concept(data.get("trend",""))
