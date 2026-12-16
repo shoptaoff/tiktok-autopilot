@@ -64,3 +64,17 @@ Google Trends es una señal de actualidad, no una lista oficial de tendencias in
 El workflow **TikTok Autopilot - Generate trend-based video** ahora pide seis ilustraciones SVG originales y distintas a Gemini, una por escena, y las incorpora realmente al vídeo. Ya no reutiliza los orbes genéricos del prototipo anterior. El montaje usa movimiento de cámara suave, diez rótulos en momentos narrativos destacados y unos pocos efectos de sonido puntuales; no cambia texto ni lanza flashes cada 0,3 segundos. La voz tiene una velocidad más moderada.
 
 Importante: las imágenes son ilustraciones vectoriales generadas para cada tendencia, no clips de vídeo fotorrealistas. Si una ilustración no se genera correctamente, el proceso falla en lugar de sustituirla silenciosamente por el visual genérico anterior. Para probar la versión mejorada, ejecuta únicamente **TikTok Autopilot - Generate trend-based video**.
+
+
+## Prototipo visual: personajes de plastilina 2.5D
+
+Se ha añadido una composición independiente llamada **ClayPrototype**, sin modificar el vídeo de tendencias. Muestra dos personajes humanoides con aspecto artesanal de plastilina, textura irregular simulada, sombras, volumen, movimientos de brazos y piernas, parpadeos, bocas animadas y bocadillos de diálogo sobre un escenario con capas y profundidad.
+
+### Probarlo
+
+1. Abre **Actions**.
+2. Selecciona **TikTok Autopilot - Clay animation prototype**.
+3. Pulsa **Run workflow**.
+4. El vídeo de prueba (15 segundos) se enviará al chat de Telegram del bot y también quedará como artefacto durante 7 días.
+
+Es una primera prueba visual hecha con formas y animación por código; no utiliza un modelo generativo de vídeo ni personajes 3D reales. Sirve para validar la dirección artística y el tipo de movimiento antes de integrarlo en el generador de tendencias.
