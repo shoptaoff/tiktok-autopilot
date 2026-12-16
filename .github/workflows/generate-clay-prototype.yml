@@ -28,14 +28,25 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
+          pip install requests
           python - <<'PY'
           import os, requests
-          token=os.environ["TELEGRAM_BOT_TOKEN"]
-          with open("out/clay-prototype.mp4","rb") as video:
-              response=requests.post(f"https://api.telegram.org/bot{token}/sendVideo",
-                  data={"chat_id": os.environ.get("TELEGRAM_CHAT_ID","")},
-                  files={"video":video}, timeout=180)
-          print(response.text)
+          api = "https://api.telegram.org/bot" + os.environ["TELEGRAM_BOT_TOKEN"]
+          updates = requests.get(api + "/getUpdates", params={"limit": 50, "timeout": 0}, timeout=30)
+          updates.raise_for_status()
+          messages = [u.get("message") or u.get("edited_message") for u in updates.json().get("result", [])]
+          messages = [m for m in messages if m]
+          if not messages:
+              raise RuntimeError("Abre el bot de Telegram y envíale /start antes de ejecutar el prototipo.")
+          chat_id = messages[-1]["chat"]["id"]
+          with open("out/clay-prototype.mp4", "rb") as video:
+              response = requests.post(api + "/sendVideo",
+                  data={"chat_id": chat_id, "caption": "🧸 Prototipo de animación estilo plastilina 2.5D"},
+                  files={"video": ("clay-prototype.mp4", video, "video/mp4")}, timeout=180)
+          response.raise_for_status()
+          if not response.json().get("ok"):
+              raise RuntimeError("Telegram no pudo enviar el prototipo.")
+          print("Prototipo enviado a Telegram.")
           PY
       - name: Save prototype artifact
         if: always()
