@@ -4,6 +4,7 @@ import requests
 from telegram_review import send_for_review
 
 GEMINI_API_KEY=os.environ["GEMINI_API_KEY"]
+GROQ_API_KEY=os.environ.get("GROQ_API_KEY","").strip()
 TELEGRAM_BOT_TOKEN=os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_API=f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 GEMINI_MODELS=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]
@@ -131,9 +132,31 @@ Los seis SVG deben ser distintos entre sí y directamente reconocibles como esce
   if model_ok:
    break
   print(f"{model} no responde; probando el siguiente modelo compatible...",flush=True)
- if r is None:
-  raise RuntimeError("Gemini no está disponible en los modelos probados. "+ " | ".join(failures)+". Vuelve a ejecutar el workflow más tarde; no se ha generado ni guardado ningún concepto.")
- data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+ data=None
+ if r is not None:
+  data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+ elif GROQ_API_KEY:
+  print("Gemini no está disponible. Activando respaldo de Groq...",flush=True)
+  groq_payload={
+   "model":"openai/gpt-oss-120b",
+   "messages":[{"role":"user","content":prompt}],
+   "temperature":0.8,
+   "max_completion_tokens":12000,
+   "response_format":{"type":"json_object"}
+  }
+  try:
+   gr=requests.post("https://api.groq.com/openai/v1/chat/completions",
+    headers={"Authorization":f"Bearer {GROQ_API_KEY}","Content-Type":"application/json"},
+    json=groq_payload,timeout=240)
+   if not gr.ok:
+    raise RuntimeError(f"Groq HTTP {gr.status_code}: {gr.text[:700]}")
+   groq_text=gr.json()["choices"][0]["message"]["content"]
+   data=json.loads(groq_text)
+   print("Concepto generado con Groq (openai/gpt-oss-120b).",flush=True)
+  except Exception as exc:
+   raise RuntimeError("Gemini no está disponible y Groq tampoco ha podido generar el concepto: "+str(exc)+". No se ha guardado ningún concepto.")
+ else:
+  raise RuntimeError("Gemini no está disponible y falta el secreto GROQ_API_KEY en GitHub. "+ " | ".join(failures)+". No se ha generado ni guardado ningún concepto.")
  if data.get("NO_NEW_CONCEPT"): raise RuntimeError("No hay conceptos suficientemente nuevos. No se generará un vídeo repetido.")
  concept=normalize_concept(data.get("trend",""))
  if not concept: raise RuntimeError("Gemini no ha devuelto una tendencia válida.")
