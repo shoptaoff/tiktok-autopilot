@@ -38,10 +38,12 @@ jobs:
       - name: Generate Spanish voice
         run: |
           mkdir -p public out
-          edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3 --rate=+18% --pitch=+8Hz
+          edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3 --rate=+10% --pitch=+3Hz
 
-      - name: Generate original electronic soundtrack
-        run: python generate_music.py
+      - name: Generate original soundtrack and sparse sound accents
+        run: |
+          python generate_music.py
+          python generate_sfx.py
 
       - name: Render trend-based vertical video
         run: npx remotion render src/index.jsx TikTokDemo out/tiktok-trend-video.mp4 --codec=h264 --crf=20 --log=error
