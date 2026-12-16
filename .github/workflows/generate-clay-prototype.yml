@@ -51,6 +51,13 @@ jobs:
           choice = send_for_review(os.environ["TELEGRAM_BOT_TOKEN"], chat_id,
               "¿Qué te parece este prototipo? Puedes aprobar el estilo, pedir otro o cancelar.")
           print("Respuesta sobre el prototipo:", choice)
+          messages = {
+              "yes": "✅ Estilo aprobado. He registrado tu decisión. Este prototipo era una prueba visual independiente; todavía no activa ni modifica el generador normal de tendencias.",
+              "another": "🔁 Has pedido otro prototipo. La opción queda registrada, pero la generación de una segunda versión todavía no está automatizada.",
+              "cancel": "🛑 Prueba cancelada. No se aplicarán cambios al generador normal.",
+              "timeout": "⌛ No he recibido una decisión dentro del tiempo disponible."
+          }
+          requests.post(api + "/sendMessage", json={"chat_id": chat_id, "text": messages.get(choice, "Respuesta recibida: " + str(choice))}, timeout=30).raise_for_status()
           PY
       - name: Save prototype artifact
         if: always()
