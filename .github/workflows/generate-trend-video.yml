@@ -53,23 +53,22 @@ jobs:
       - name: Send trend-based MP4 to Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python - <<'PY'
           import json, os, requests
-          token=os.environ["TELEGRAM_BOT_TOKEN"]
-          api=f"https://api.telegram.org/bot{token}"
-          with open("trend_metadata.json",encoding="utf-8") as f: meta=json.load(f)
-          updates=requests.get(api+"/getUpdates",params={"limit":50,"timeout":0},timeout=30).json()["result"]
-          msgs=[x.get("message") or x.get("edited_message") for x in updates if x.get("message") or x.get("edited_message")]
-          if not msgs: raise RuntimeError("No hay chat de Telegram. Envía /start al bot.")
-          chat=msgs[-1]["chat"]["id"]
-          caption=("🎬 "+meta["trend"]+"\n"+meta.get("description",""))[:900]
-          with open("out/tiktok-trend-video.mp4","rb") as v:
-            r=requests.post(api+"/sendVideo",data={"chat_id":chat,"caption":caption},files={"video":("tiktok-trend-video.mp4",v,"video/mp4")},timeout=180)
+          token=os.environ['TELEGRAM_BOT_TOKEN']
+          chat=os.environ.get('TELEGRAM_CHAT_ID', '').strip()
+          if not chat: raise RuntimeError('Falta TELEGRAM_CHAT_ID en GitHub Secrets.')
+          chat=int(chat)
+          api='https://api.telegram.org/bot'+token
+          with open('trend_metadata.json',encoding='utf-8') as f: meta=json.load(f)
+          caption=('🎬 '+meta['trend']+'\n'+meta.get('description',''))[:900]
+          with open('out/tiktok-trend-video.mp4','rb') as v:
+            r=requests.post(api+'/sendVideo',data={'chat_id':chat,'caption':caption},files={'video':('tiktok-trend-video.mp4',v,'video/mp4')},timeout=180)
           r.raise_for_status()
-          if not r.json().get("ok"): raise RuntimeError("Telegram no pudo enviar el vídeo")
+          if not r.json().get('ok'): raise RuntimeError('Telegram no pudo enviar el vídeo')
           PY
-
       - name: Save used-concept history
         if: success()
         run: |
