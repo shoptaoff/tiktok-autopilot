@@ -1,6 +1,7 @@
 import json, os, re, sys, hashlib, unicodedata, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import requests
+from telegram_review import send_for_review
 
 GEMINI_API_KEY=os.environ["GEMINI_API_KEY"]
 TELEGRAM_BOT_TOKEN=os.environ["TELEGRAM_BOT_TOKEN"]
@@ -115,8 +116,32 @@ Los seis SVG deben ser distintos entre sí y directamente reconocibles como esce
  return data
 def main():
  chat=get_chat_id()
- telegram("sendMessage",{"chat_id":chat,"text":"📈 Buscando una tendencia y creando seis ilustraciones originales específicas para ella..."})
- trends=get_trends(); history=load_history(); idea=create_concept(trends,history)
+ telegram("sendMessage",{"chat_id":chat,"text":"📈 Buscando una tendencia nueva. Antes de renderizar podrás aprobarla, pedir otra o cancelar."})
+ trends=get_trends(); history=load_history()
+ rejected=[]
+ idea=None
+ for attempt in range(3):
+  idea=create_concept(trends,{"used":history.get("used",[])+rejected})
+  preview=("🎬 PROPUESTA DE VÍDEO\\n\\n"
+    f"**Tema:** {idea['trend']}\\n"
+    f"**Por qué:** {idea.get('why','')}\\n"
+    f"**Gancho:** {idea.get('hook','')}\\n\\n"
+    f"**Narración:** {idea.get('narration','')}\\n\\n"
+    "¿Qué hacemos con esta idea?")
+  choice=send_for_review(TELEGRAM_BOT_TOKEN,chat,preview)
+  if choice=="yes":
+   break
+  if choice=="cancel":
+   telegram("sendMessage",{"chat_id":chat,"text":"🛑 De acuerdo. No se generará este vídeo y el concepto no se añadirá al historial."})
+   return
+  if choice=="timeout":
+   return
+  rejected.append({"trend":idea["trend"],"concept":idea.get("why","Idea propuesta y rechazada")})
+  idea=None
+ if idea is None:
+  telegram("sendMessage",{"chat_id":chat,"text":"No he encontrado una idea nueva que encaje después de varias propuestas. No generaré ningún vídeo."})
+  return
+ telegram("sendMessage",{"chat_id":chat,"text":"✅ Idea aprobada. Ahora creo las seis ilustraciones y monto el vídeo."})
  os.makedirs("public/scenes",exist_ok=True)
  scenes=[]
  for i,s in enumerate(idea["scenes"]):
