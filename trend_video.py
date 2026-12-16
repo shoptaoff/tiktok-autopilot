@@ -102,8 +102,25 @@ Devuelve SOLO JSON válido con:
 Los seis SVG deben ser distintos entre sí y directamente reconocibles como escenas de la tendencia.
 """
  payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.8}}
- r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
- if not r.ok: raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
+ # Gemini puede devolver 503/429 cuando hay mucha demanda. Reintentamos
+ # con espera progresiva para no cancelar todo el workflow al primer fallo.
+ retry_delays=[5,15,30]
+ r=None
+ for attempt in range(len(retry_delays)+1):
+  try:
+   r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
+   if r.ok:
+    break
+   if r.status_code not in (429,500,502,503,504):
+    raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
+   detail=f"HTTP {r.status_code}: {r.text[:300]}"
+  except requests.RequestException as exc:
+   detail=f"error de conexión: {exc}"
+  if attempt>=len(retry_delays):
+   raise RuntimeError(f"Gemini sigue sin estar disponible tras {attempt+1} intentos ({detail}). Vuelve a ejecutar el workflow más tarde; no se ha generado ni guardado ningún concepto.")
+  wait=retry_delays[attempt]
+  print(f"Gemini temporalmente no disponible ({detail}). Reintento {attempt+2}/4 en {wait} segundos...",flush=True)
+  time.sleep(wait)
  data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
  if data.get("NO_NEW_CONCEPT"): raise RuntimeError("No hay conceptos suficientemente nuevos. No se generará un vídeo repetido.")
  concept=normalize_concept(data.get("trend",""))
