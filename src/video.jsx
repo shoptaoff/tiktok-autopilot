@@ -1,17 +1,7 @@
 import React from "react";
 import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
+import {scenes, beats} from "./generated-content";
 
-const scenes = [
-  {eyebrow:"IMAGINA ESTO", title:"¿Y SI EL SOL\nDESAPARECE?", sub:"Pero no lo notaríamos enseguida.", accent:"#58e8ff", kind:"earth"},
-  {eyebrow:"PRIMER GIRO", title:"SEGUIRÍA TODO\nNORMAL", sub:"La luz del Sol tarda en llegar.", accent:"#ffbd55", kind:"sun"},
-  {eyebrow:"EL DETALLE CLAVE", title:"LA LUZ TARDA\nEN LLEGAR", sub:"Tarda unos 8 minutos y 20 segundos.", accent:"#a78bfa", kind:"light"},
-  {eyebrow:"Y ESO NO ES TODO", title:"LA GRAVEDAD\nSEGUIRÍA", sub:"El cambio gravitatorio también viaja a la velocidad de la luz.", accent:"#68f0bd", kind:"moon"},
-  {eyebrow:"PIÉNSALO", title:"LA LUZ Y LA\nGRAVEDAD VIAJAN", sub:"La información no llega instantáneamente.", accent:"#ff648f", kind:"portal"},
-  {eyebrow:"AHORA YA LO SABES", title:"NO SERÍA\nINSTANTÁNEO", sub:"¡El universo tiene un límite de velocidad!", accent:"#58e8ff", kind:"end"},
-];
-const beats = [
-  {f:0,t:"IMAGINA ESTO",c:"#58e8ff"},{f:9,t:"DE REPENTE…",c:"#ffffff"},{f:18,t:"¡PUM!",c:"#ff648f"},{f:27,t:"¿QUÉ PASARÍA?",c:"#58e8ff"},{f:36,t:"EL SOL DESAPARECE",c:"#ffffff"},{f:45,t:"LA LUZ SIGUE LLEGANDO",c:"#ffbd55"},{f:54,t:"PERO…",c:"#ff648f"},{f:63,t:"HAY UN DETALLE",c:"#a78bfa"},{f:72,t:"LA LUZ VIAJA",c:"#ffffff"},{f:81,t:"NO ES INSTANTÁNEA",c:"#a78bfa"},{f:90,t:"LA GRAVEDAD",c:"#68f0bd"},{f:99,t:"TAMBIÉN VIAJA",c:"#ffffff"},{f:108,t:"OCHO MINUTOS",c:"#ff648f"},{f:117,t:"ANTES DE NOTARLO",c:"#ffffff"},{f:126,t:"LA LUZ TARDA",c:"#58e8ff"},{f:135,t:"¿LO SABÍAS?",c:"#ffbd55"},{f:144,t:"COMENTA",c:"#ffffff"}
-];
 const ParticleField=({accent,frame})=><svg width="100%" height="100%" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>{Array.from({length:95},(_,i)=><circle key={i} cx={(i*197+83+frame*(i%4+1)*1.8)%1080} cy={(i*317+frame*(i%5+1)*1.3)%1920} r={1.5+(i%5)*1.3} fill={accent} opacity={.18+(i%5)*.13}/>)}</svg>;
 const Orb=({kind,accent,frame})=>{
  const pulse=1+Math.sin(frame*.22)*.07,spin=frame*1.3,base={position:"absolute",top:420,left:250,width:580,height:580,borderRadius:"50%",transform:`scale(${pulse}) rotate(${spin}deg)`};
@@ -43,7 +33,7 @@ const Scene=({scene,index})=>{
   <div style={{position:"absolute",top:140,left:65,right:65,display:"flex",alignItems:"center",gap:18,transform:`translateY(${interpolate(enter,[0,1],[40,0])}px)`}}>
    <div style={{width:18,height:18,borderRadius:20,background:scene.accent,boxShadow:`0 0 28px ${scene.accent}`}}/><div style={{fontFamily:"Arial Black,Arial,sans-serif",fontSize:29,fontWeight:900,letterSpacing:4,color:scene.accent}}>{scene.eyebrow}</div>
   </div>
-  <BeatCaption frame={frame}/>
+  <BeatCaption frame={index*150+frame}/>
   <div style={{position:"absolute",left:70,right:70,top:1110,transform:`translateY(${interpolate(enter,[0,1],[120,0])}px) scale(${1+Math.sin(frame*.35)*.012})`}}>
    <div style={{fontFamily:"Arial Black,Arial,sans-serif",fontSize:79,lineHeight:1.02,fontWeight:1000,letterSpacing:-3,color:"#fff",whiteSpace:"pre-line",textShadow:"0 8px 0 #121a35,0 16px 35px #000"}}>{scene.title}</div>
    <div style={{marginTop:25,width:220,height:11,background:scene.accent,borderRadius:10,boxShadow:`0 0 35px ${scene.accent}`,transform:`scaleX(${.55+.45*Math.abs(Math.sin(frame*.19))})`,transformOrigin:"left"}}/>
@@ -55,6 +45,6 @@ const Scene=({scene,index})=>{
  </AbsoluteFill>;
 };
 export const TikTokVideo=()=> <AbsoluteFill style={{background:"#070b1c"}}>
- {scenes.map((scene,index)=><Sequence key={scene.kind} from={index*150} durationInFrames={150}><Scene scene={scene} index={index}/></Sequence>)}
+ {scenes.map((scene,index)=><Sequence key={index} from={index*150} durationInFrames={150}><Scene scene={scene} index={index}/></Sequence>)}
  <Audio src={staticFile("voice.mp3")} volume={1}/><Audio src={staticFile("music.wav")} volume={0.32}/>
 </AbsoluteFill>;
