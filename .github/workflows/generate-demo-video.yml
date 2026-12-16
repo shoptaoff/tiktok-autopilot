@@ -33,7 +33,7 @@ jobs:
       - name: Generate Spanish narration
         run: |
           mkdir -p public out
-          edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3
+          edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3 --rate=+18% --pitch=+8Hz
 
       - name: Create original ambient soundtrack
         run: python generate_music.py
