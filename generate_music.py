@@ -1,26 +1,29 @@
-import math
-import os
-import wave
-import struct
-
+import math, os, wave, struct
 os.makedirs("public", exist_ok=True)
-sample_rate = 44100
-duration = 30
-notes = [(110.00, 164.81, 220.00), (98.00, 146.83, 196.00), (130.81, 196.00, 261.63)]
-frames = bytearray()
-for i in range(sample_rate * duration):
-    t = i / sample_rate
-    chord = notes[int(t // 7.5) % len(notes)]
-    fade_in = min(1.0, t / 2.5)
-    fade_out = min(1.0, (duration - t) / 2.5)
-    envelope = max(0.0, min(fade_in, fade_out))
-    value = sum(math.sin(2 * math.pi * f * t + 0.12 * math.sin(t * 0.4)) for f in chord) / 3
-    shimmer = 0.18 * math.sin(2 * math.pi * 440 * t) * (0.5 + 0.5 * math.sin(t * 0.7))
-    sample = int(max(-1, min(1, (value * 0.22 + shimmer * 0.08) * envelope)) * 32767)
-    frames.extend(struct.pack("<h", sample))
-with wave.open("public/music.wav", "wb") as audio:
-    audio.setnchannels(1)
-    audio.setsampwidth(2)
-    audio.setframerate(sample_rate)
-    audio.writeframes(frames)
-print("Banda sonora ambiental original generada.")
+sr=44100
+duration=30
+bpm=120
+total=sr*duration
+with wave.open("public/music.wav","wb") as w:
+    w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
+    chunk=bytearray()
+    for i in range(total):
+        t=i/sr
+        beat=(t*bpm/60)%1
+        bar=int(t*bpm/60)
+        kick=math.exp(-beat*22)*math.sin(2*math.pi*(48+70*math.exp(-beat*18))*t)*0.7
+        snare=0.0
+        if beat>0.48 and beat<0.58:
+            snare=(math.sin(2*math.pi*185*t)+math.sin(2*math.pi*240*t))*0.13*math.exp(-(beat-.48)*65)
+        hat_phase=(t*bpm/60*2)%1
+        hat=0.025*math.sin(2*math.pi*7800*t)*math.exp(-hat_phase*18)
+        bass=0.12*math.sin(2*math.pi*(55 if bar%4<2 else 65.4)*t)
+        pulse=0.07*math.sin(2*math.pi*440*t)*math.sin(2*math.pi*2*t)
+        fade=min(1,t/0.4,(duration-t)/1.2)
+        sample=max(-1,min(1,(kick+snare+hat+bass+pulse)*fade))
+        val=int(sample*32767)
+        chunk.extend(struct.pack("<hh",val,val))
+        if len(chunk)>=sr*4:
+            w.writeframes(chunk); chunk.clear()
+    if chunk:w.writeframes(chunk)
+print("Beat original 120 BPM generado.")
