@@ -57,3 +57,10 @@ El workflow **TikTok Autopilot - Generate trend-based video** hace el proceso co
 3. Revisa en Telegram la tendencia seleccionada y el vídeo final.
 
 Google Trends es una señal de actualidad, no una lista oficial de tendencias internas de TikTok. La selección puede no coincidir con el contenido más viral de TikTok en ese momento.
+
+
+## Mejora del montaje: ilustraciones específicas y efectos puntuales
+
+El workflow **TikTok Autopilot - Generate trend-based video** ahora pide seis ilustraciones SVG originales y distintas a Gemini, una por escena, y las incorpora realmente al vídeo. Ya no reutiliza los orbes genéricos del prototipo anterior. El montaje usa movimiento de cámara suave, diez rótulos en momentos narrativos destacados y unos pocos efectos de sonido puntuales; no cambia texto ni lanza flashes cada 0,3 segundos. La voz tiene una velocidad más moderada.
+
+Importante: las imágenes son ilustraciones vectoriales generadas para cada tendencia, no clips de vídeo fotorrealistas. Si una ilustración no se genera correctamente, el proceso falla en lugar de sustituirla silenciosamente por el visual genérico anterior. Para probar la versión mejorada, ejecuta únicamente **TikTok Autopilot - Generate trend-based video**.
