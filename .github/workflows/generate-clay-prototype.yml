@@ -47,6 +47,10 @@ jobs:
           if not response.json().get("ok"):
               raise RuntimeError("Telegram no pudo enviar el prototipo.")
           print("Prototipo enviado a Telegram.")
+          from telegram_review import send_for_review
+          choice = send_for_review(os.environ["TELEGRAM_BOT_TOKEN"], chat_id,
+              "¿Qué te parece este prototipo? Puedes aprobar el estilo, pedir otro o cancelar.")
+          print("Respuesta sobre el prototipo:", choice)
           PY
       - name: Save prototype artifact
         if: always()
