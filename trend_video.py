@@ -17,9 +17,12 @@ def telegram(method,payload=None):
  if not d.get("ok"): raise RuntimeError(f"Telegram API error: {method}")
  return d["result"]
 def get_chat_id():
+ saved=os.environ.get("TELEGRAM_CHAT_ID","").strip()
+ if saved:
+  return int(saved)
  u=telegram("getUpdates",{"limit":50,"timeout":0})
  m=[x.get("message") or x.get("edited_message") for x in u if x.get("message") or x.get("edited_message")]
- if not m: raise RuntimeError("Envía /start al bot y vuelve a ejecutar.")
+ if not m: raise RuntimeError("Falta TELEGRAM_CHAT_ID en GitHub Secrets. Añade tu ID de chat para no depender de mensajes pendientes.")
  return m[-1]["chat"]["id"]
 def get_trends():
  r=requests.get(TRENDS_RSS,headers={"User-Agent":"Mozilla/5.0 TikTokAutopilot/1.0"},timeout=30); r.raise_for_status()
