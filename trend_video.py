@@ -1,4 +1,4 @@
-import json, os, re, sys, xml.etree.ElementTree as ET
+import json, os, re, sys, hashlib, unicodedata, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import requests
 
@@ -48,13 +48,31 @@ def clean_svg(raw,index):
  root.set("viewBox",root.attrib.get("viewBox","0 0 1080 1000"))
  root.set("width","1080"); root.set("height","1000")
  return ET.tostring(root,encoding="unicode")
-def create_concept(trends):
+HISTORY_PATH="used_concepts.json"
+def normalize_concept(value):
+ value=unicodedata.normalize("NFKD",str(value).lower())
+ value="".join(ch for ch in value if not unicodedata.combining(ch))
+ return re.sub(r"[^a-z0-9]+"," ",value).strip()
+def load_history():
+ if not os.path.exists(HISTORY_PATH): return {"used":[]}
+ with open(HISTORY_PATH,encoding="utf-8") as f: data=json.load(f)
+ if not isinstance(data,dict) or not isinstance(data.get("used"),list): raise RuntimeError("Historial de conceptos inválido.")
+ return data
+def create_concept(trends,history):
  today=datetime.now(timezone.utc).strftime("%Y-%m-%d")
+ used=[{"trend":x.get("trend",""),"concept":x.get("concept",""),"date":x.get("date","")} for x in history.get("used",[])[-250:]]
  prompt=f"""
 Fecha {today}. Eres director creativo y editor de vídeos verticales de TikTok en español.
 Feed público de Google Trends España (no son métricas internas de TikTok):
 {json.dumps(trends,ensure_ascii=False)}
-Elige la mejor tendencia para un vídeo de 30 segundos, verificable y visual. Evita tragedias,
+HISTORIAL OBLIGATORIO DE CONCEPTOS YA UTILIZADOS (NO REPETIR NI REFORMULAR):
+{json.dumps(used,ensure_ascii=False)}
+Elige UNA tendencia para un vídeo de 30 segundos, verificable y visual. REGLA ABSOLUTA DE NOVEDAD:
+- No elijas ningún tema del historial ni un sinónimo, secuela, actualización superficial o cambio de enfoque del mismo asunto.
+- Cada concepto se utiliza una sola vez para siempre. Cambiar el título, el gancho, el guion o el personaje NO convierte una idea repetida en una idea nueva.
+- Si una tendencia pertenece al mismo evento, franquicia, persona, producto, polémica o historia que una entrada previa, descártala.
+- Prioriza un asunto independiente de otro contexto. Si no existe un tema realmente nuevo, devuelve {"NO_NEW_CONCEPT":true}.
+Evita tragedias,
 desinformación y consejos médicos/financieros. Explica hechos confirmados, no inventes.
 El vídeo debe ser inequívocamente SOBRE la tendencia elegida. No reutilices temas ni imágenes
 de vídeos anteriores. Escribe 65-75 palabras de narración y seis escenas distintas de 5 s.
@@ -86,12 +104,19 @@ Los seis SVG deben ser distintos entre sí y directamente reconocibles como esce
  r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
  if not r.ok: raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
  data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+ if data.get("NO_NEW_CONCEPT"): raise RuntimeError("No hay conceptos suficientemente nuevos. No se generará un vídeo repetido.")
+ concept=normalize_concept(data.get("trend",""))
+ if not concept: raise RuntimeError("Gemini no ha devuelto una tendencia válida.")
+ for old in history.get("used",[]):
+  old_norm=normalize_concept(old.get("trend","")+" "+old.get("concept",""))
+  if concept and (concept==old_norm or concept in old_norm or old_norm in concept):
+   raise RuntimeError("El concepto se parece demasiado a uno ya utilizado. Se cancela para evitar repeticiones.")
  if len(data.get("scenes",[]))!=6 or len(data.get("callouts",[]))<8: raise RuntimeError("Gemini no ha generado seis escenas y al menos ocho rótulos.")
  return data
 def main():
  chat=get_chat_id()
  telegram("sendMessage",{"chat_id":chat,"text":"📈 Buscando una tendencia y creando seis ilustraciones originales específicas para ella..."})
- trends=get_trends(); idea=create_concept(trends)
+ trends=get_trends(); history=load_history(); idea=create_concept(trends,history)
  os.makedirs("public/scenes",exist_ok=True)
  scenes=[]
  for i,s in enumerate(idea["scenes"]):
@@ -106,6 +131,8 @@ def main():
   f.write("export const scenes = "+json.dumps(scenes,ensure_ascii=False)+";\n")
   f.write("export const beats = "+json.dumps(beats,ensure_ascii=False)+";\n")
  with open("assets/narration.txt","w",encoding="utf-8") as f: f.write(idea["narration"].strip()+"\n")
+ history.setdefault("used",[]).append({"trend":idea["trend"],"concept":idea.get("why",""),"date":datetime.now(timezone.utc).strftime("%Y-%m-%d"),"fingerprint":hashlib.sha256(normalize_concept(idea["trend"]).encode()).hexdigest()})
+ with open(HISTORY_PATH,"w",encoding="utf-8") as f: json.dump(history,f,ensure_ascii=False,indent=2)
  meta={"trend":idea["trend"],"why":idea.get("why",""),"description":idea.get("description",""),"hashtags":idea.get("hashtags",[]),"visuals":[s["visual"] for s in scenes]}
  with open("trend_metadata.json","w",encoding="utf-8") as f: json.dump(meta,f,ensure_ascii=False,indent=2)
  telegram("sendMessage",{"chat_id":chat,"text":f"🎬 TENDENCIA ELEGIDA: {idea['trend']}\n\n{idea.get('why','')}\n\nHe creado seis ilustraciones distintas sobre este tema. El vídeo se está montando."})
