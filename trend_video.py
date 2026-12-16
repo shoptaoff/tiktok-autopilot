@@ -72,7 +72,7 @@ Elige UNA tendencia para un vídeo de 30 segundos, verificable y visual. REGLA A
 - No elijas ningún tema del historial ni un sinónimo, secuela, actualización superficial o cambio de enfoque del mismo asunto.
 - Cada concepto se utiliza una sola vez para siempre. Cambiar el título, el gancho, el guion o el personaje NO convierte una idea repetida en una idea nueva.
 - Si una tendencia pertenece al mismo evento, franquicia, persona, producto, polémica o historia que una entrada previa, descártala.
-- Prioriza un asunto independiente de otro contexto. Si no existe un tema realmente nuevo, devuelve {"NO_NEW_CONCEPT":true}.
+- Prioriza un asunto independiente de otro contexto. Si no existe un tema realmente nuevo, devuelve {{"NO_NEW_CONCEPT":true}}.
 Evita tragedias,
 desinformación y consejos médicos/financieros. Explica hechos confirmados, no inventes.
 El vídeo debe ser inequívocamente SOBRE la tendencia elegida. No reutilices temas ni imágenes
