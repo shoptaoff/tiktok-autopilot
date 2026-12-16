@@ -35,6 +35,9 @@ jobs:
           mkdir -p public out
           edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3
 
+      - name: Create original ambient soundtrack
+        run: python generate_music.py
+
       - name: Render vertical video
         run: npx remotion render src/index.jsx TikTokDemo out/tiktok-demo.mp4 --codec=h264 --crf=20 --log=error
 
