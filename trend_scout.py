@@ -120,10 +120,11 @@ def main():
     rejected = []
     for attempt in range(3):
         idea = ask_gemini(trends, rejected)
+        send_long_message(chat_id, "🎬 PROPUESTA DE VÍDEO IA\\n\\n" + idea)
         choice = send_for_review(
             TELEGRAM_BOT_TOKEN,
             chat_id,
-            "🎬 PROPUESTA DE VÍDEO IA\\n\\n" + idea + "\\n\\n¿Qué hacemos con esta propuesta?",
+            "¿Qué hacemos con esta propuesta?",
         )
         if choice == "yes":
             telegram("sendMessage", {"chat_id": chat_id, "text": "✅ Idea aprobada. Para generar el vídeo, ejecuta el workflow «Generate trend-based video»; allí también podrás aprobar antes del render."})
