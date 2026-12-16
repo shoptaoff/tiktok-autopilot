@@ -63,7 +63,7 @@ No reutilices el tema de demostración anterior: el vídeo DEBE tratar sobre la 
 Escribe un guion hablado de unas 65-80 palabras, gancho fuerte en el primer segundo y cierre
 que invite a comentar. Crea exactamente seis escenas de 5 segundos; cada escena debe ser
 específica del tema seleccionado y tener una visualización diferente. Estilo dinámico, visual
-y moderno. Genera 50 rótulos/captions muy cortos para aparecer cada 9 frames (0,3 s) durante
+y moderno. Genera exactamente 100 rótulos/captions muy cortos para aparecer cada 9 frames (0,3 s) durante
 los 30 segundos, en orden narrativo. Deben corresponder al guion y no inventar hechos.
 Devuelve exclusivamente JSON válido con esta estructura:
 {{
@@ -77,7 +77,7 @@ Devuelve exclusivamente JSON válido con esta estructura:
   {{"eyebrow":"etiqueta superior breve","title":"TÍTULO\nEN DOS LÍNEAS","sub":"frase breve","visual":"descripción visual específica","kind":"earth"}},
   ... exactamente 6 escenas ...
  ],
- "captions":["rótulo 1", ... exactamente 50 rótulos ...]
+ "captions":["rótulo 1", ... exactamente 100 rótulos ...]
 }}
 Para kind usa una de estas opciones según convenga: earth, sun, light, moon, portal, end.
 """
@@ -87,7 +87,7 @@ Para kind usa una de estas opciones según convenga: earth, sun, light, moon, po
         raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
     raw=r.json()["candidates"][0]["content"]["parts"][0]["text"]
     data=json.loads(raw)
-    if len(data.get("scenes",[])) != 6 or len(data.get("captions",[])) < 45:
+    if len(data.get("scenes",[])) != 6 or len(data.get("captions",[])) < 95:
         raise RuntimeError("Gemini no ha devuelto seis escenas y al menos 45 rótulos.")
     return data
 
@@ -107,8 +107,8 @@ def main():
         })
     beats=[]
     for i,caption in enumerate(idea["captions"][:100]):
-        beats.append({"f":i*18,"t":str(caption).upper()[:48],"c":PALETTE[(i//8)%len(PALETTE)]})
-    if len(beats)<45:
+        beats.append({"f":i*9,"t":str(caption).upper()[:48],"c":PALETTE[(i//8)%len(PALETTE)]})
+    if len(beats)<95:
         raise RuntimeError("Insuficientes rótulos para el montaje.")
     os.makedirs("src",exist_ok=True)
     with open("src/generated-content.jsx","w",encoding="utf-8") as f:
