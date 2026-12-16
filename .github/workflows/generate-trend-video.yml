@@ -1,0 +1,78 @@
+name: TikTok Autopilot - Generate trend-based video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-trend-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install renderer and dependencies
+        run: |
+          npm install
+          pip install -r requirements.txt
+
+      - name: Select a real Spain trend and generate script, scenes and captions
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python trend_video.py
+
+      - name: Generate Spanish voice
+        run: |
+          mkdir -p public out
+          edge-tts --voice es-ES-AlvaroNeural --file assets/narration.txt --write-media public/voice.mp3 --rate=+18% --pitch=+8Hz
+
+      - name: Generate original electronic soundtrack
+        run: python generate_music.py
+
+      - name: Render trend-based vertical video
+        run: npx remotion render src/index.jsx TikTokDemo out/tiktok-trend-video.mp4 --codec=h264 --crf=20 --log=error
+
+      - name: Send trend-based MP4 to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          token=os.environ["TELEGRAM_BOT_TOKEN"]
+          api=f"https://api.telegram.org/bot{token}"
+          with open("trend_metadata.json",encoding="utf-8") as f: meta=json.load(f)
+          updates=requests.get(api+"/getUpdates",params={"limit":50,"timeout":0},timeout=30).json()["result"]
+          msgs=[x.get("message") or x.get("edited_message") for x in updates if x.get("message") or x.get("edited_message")]
+          if not msgs: raise RuntimeError("No hay chat de Telegram. Envía /start al bot.")
+          chat=msgs[-1]["chat"]["id"]
+          caption=("🎬 "+meta["trend"]+"\n"+meta.get("description",""))[:900]
+          with open("out/tiktok-trend-video.mp4","rb") as v:
+            r=requests.post(api+"/sendVideo",data={"chat_id":chat,"caption":caption},files={"video":("tiktok-trend-video.mp4",v,"video/mp4")},timeout=180)
+          r.raise_for_status()
+          if not r.json().get("ok"): raise RuntimeError("Telegram no pudo enviar el vídeo")
+          PY
+
+      - name: Save MP4 and trend metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-trend-video
+          path: |
+            out/tiktok-trend-video.mp4
+            trend_metadata.json
+          if-no-files-found: warn
+          retention-days: 7
