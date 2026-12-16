@@ -2,15 +2,15 @@ import React from "react";
 import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 
 const scenes = [
-  {eyebrow:"IMAGINA ESTO", title:"¿Y SI LA TIERRA\nDESAPARECE?", sub:"De un segundo para otro. ¡PUM!", accent:"#58e8ff", kind:"earth"},
-  {eyebrow:"PRIMER GIRO", title:"EL CIELO\nNO CAMBIARÍA", sub:"Y aquí viene lo más extraño…", accent:"#ffbd55", kind:"sun"},
-  {eyebrow:"EL DETALLE CLAVE", title:"LA LUZ TARDA\nEN LLEGAR", sub:"No vemos el universo en directo.", accent:"#a78bfa", kind:"light"},
-  {eyebrow:"Y ESO NO ES TODO", title:"LA LUNA\nSEGUIRÍA", sub:"Durante un instante, su movimiento parecería normal.", accent:"#68f0bd", kind:"moon"},
-  {eyebrow:"PIÉNSALO", title:"MIRAR LEJOS\nES MIRAR ATRÁS", sub:"La luz trae noticias del pasado.", accent:"#ff648f", kind:"portal"},
-  {eyebrow:"AHORA YA LO SABES", title:"EL UNIVERSO\nTIENE LATENCIA", sub:"Síguenos. Lo siguiente es aún más extraño.", accent:"#58e8ff", kind:"end"},
+  {eyebrow:"IMAGINA ESTO", title:"¿Y SI EL SOL\nDESAPARECE?", sub:"Pero no lo notaríamos enseguida.", accent:"#58e8ff", kind:"earth"},
+  {eyebrow:"PRIMER GIRO", title:"SEGUIRÍA TODO\nNORMAL", sub:"La luz del Sol tarda en llegar.", accent:"#ffbd55", kind:"sun"},
+  {eyebrow:"EL DETALLE CLAVE", title:"LA LUZ TARDA\nEN LLEGAR", sub:"Tarda unos 8 minutos y 20 segundos.", accent:"#a78bfa", kind:"light"},
+  {eyebrow:"Y ESO NO ES TODO", title:"LA GRAVEDAD\nSEGUIRÍA", sub:"El cambio gravitatorio también viaja a la velocidad de la luz.", accent:"#68f0bd", kind:"moon"},
+  {eyebrow:"PIÉNSALO", title:"LA LUZ Y LA\nGRAVEDAD VIAJAN", sub:"La información no llega instantáneamente.", accent:"#ff648f", kind:"portal"},
+  {eyebrow:"AHORA YA LO SABES", title:"NO SERÍA\nINSTANTÁNEO", sub:"¡El universo tiene un límite de velocidad!", accent:"#58e8ff", kind:"end"},
 ];
 const beats = [
-  {f:0,t:"IMAGINA ESTO",c:"#58e8ff"},{f:9,t:"DE REPENTE…",c:"#ffffff"},{f:18,t:"¡PUM!",c:"#ff648f"},{f:27,t:"¿QUÉ PASARÍA?",c:"#58e8ff"},{f:36,t:"EL CIELO",c:"#ffffff"},{f:45,t:"PARECE NORMAL",c:"#ffbd55"},{f:54,t:"PERO…",c:"#ff648f"},{f:63,t:"HAY UN DETALLE",c:"#a78bfa"},{f:72,t:"LA LUZ VIAJA",c:"#ffffff"},{f:81,t:"NO ES INSTANTÁNEA",c:"#a78bfa"},{f:90,t:"LA LUNA",c:"#68f0bd"},{f:99,t:"SIGUE SU CAMINO",c:"#ffffff"},{f:108,t:"EL ESPACIO",c:"#ff648f"},{f:117,t:"ES UNA MÁQUINA DEL TIEMPO",c:"#ffffff"},{f:126,t:"MIRAMOS AL PASADO",c:"#58e8ff"},{f:135,t:"¿LO SABÍAS?",c:"#ffbd55"},{f:144,t:"COMENTA",c:"#ffffff"}
+  {f:0,t:"IMAGINA ESTO",c:"#58e8ff"},{f:9,t:"DE REPENTE…",c:"#ffffff"},{f:18,t:"¡PUM!",c:"#ff648f"},{f:27,t:"¿QUÉ PASARÍA?",c:"#58e8ff"},{f:36,t:"EL SOL DESAPARECE",c:"#ffffff"},{f:45,t:"LA LUZ SIGUE LLEGANDO",c:"#ffbd55"},{f:54,t:"PERO…",c:"#ff648f"},{f:63,t:"HAY UN DETALLE",c:"#a78bfa"},{f:72,t:"LA LUZ VIAJA",c:"#ffffff"},{f:81,t:"NO ES INSTANTÁNEA",c:"#a78bfa"},{f:90,t:"LA GRAVEDAD",c:"#68f0bd"},{f:99,t:"TAMBIÉN VIAJA",c:"#ffffff"},{f:108,t:"OCHO MINUTOS",c:"#ff648f"},{f:117,t:"ANTES DE NOTARLO",c:"#ffffff"},{f:126,t:"LA LUZ TARDA",c:"#58e8ff"},{f:135,t:"¿LO SABÍAS?",c:"#ffbd55"},{f:144,t:"COMENTA",c:"#ffffff"}
 ];
 const ParticleField=({accent,frame})=><svg width="100%" height="100%" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>{Array.from({length:95},(_,i)=><circle key={i} cx={(i*197+83+frame*(i%4+1)*1.8)%1080} cy={(i*317+frame*(i%5+1)*1.3)%1920} r={1.5+(i%5)*1.3} fill={accent} opacity={.18+(i%5)*.13}/>)}</svg>;
 const Orb=({kind,accent,frame})=>{
