@@ -9,7 +9,7 @@ permissions:
 jobs:
   trend-scout:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
