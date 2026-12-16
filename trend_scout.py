@@ -127,7 +127,7 @@ def main():
             "¿Qué hacemos con esta propuesta?",
         )
         if choice == "yes":
-            telegram("sendMessage", {"chat_id": chat_id, "text": "✅ Idea aprobada. Para generar el vídeo, ejecuta el workflow «Generate trend-based video»; allí también podrás aprobar antes del render."})
+            telegram("sendMessage", {"chat_id": chat_id, "text": "✅ Perfecto, aceptas esta propuesta. Este workflow solo presenta ideas; para producir un vídeo, ejecuta «Generate trend-based video», que volverá a proponerte un concepto y te pedirá confirmación antes del render."})
             break
         if choice == "cancel":
             telegram("sendMessage", {"chat_id": chat_id, "text": "🛑 Propuesta cancelada. No se ha generado ningún vídeo."})
