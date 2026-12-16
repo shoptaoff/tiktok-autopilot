@@ -7,6 +7,7 @@ import requests
 from telegram_review import send_for_review
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_API = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
@@ -98,10 +99,29 @@ No inventes hechos, cifras ni fuentes. Si la tendencia es ambigua, dilo y propó
         json={"contents": [{"parts": [{"text": prompt}]}]},
         timeout=90,
     )
-    if not response.ok:
-        raise RuntimeError(f"Gemini devolvió HTTP {response.status_code}: {response.text[:500]}")
-    data = response.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    if response.ok:
+        data = response.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+    print(f"Gemini no disponible (HTTP {response.status_code}); probando Groq...", flush=True)
+    if not GROQ_API_KEY:
+        raise RuntimeError(f"Gemini devolvió HTTP {response.status_code} y falta GROQ_API_KEY.")
+    groq_response = requests.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        json={
+            "model": "openai/gpt-oss-20b",
+            "messages": [{"role": "user", "content": prompt}],
+            "max_completion_tokens": 5000,
+        },
+        timeout=180,
+    )
+    if not groq_response.ok:
+        raise RuntimeError(
+            f"Gemini HTTP {response.status_code}; Groq HTTP {groq_response.status_code}: "
+            f"{groq_response.text[:500]}"
+        )
+    return groq_response.json()["choices"][0]["message"]["content"].strip()
 
 
 def send_long_message(chat_id, text):
