@@ -1,50 +1,44 @@
 import React from "react";
-import {AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
+import {AbsoluteFill, Audio, Sequence, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 import {scenes, beats} from "./generated-content";
 
-const ParticleField=({accent,frame})=><svg width="100%" height="100%" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>{Array.from({length:95},(_,i)=><circle key={i} cx={(i*197+83+frame*(i%4+1)*1.8)%1080} cy={(i*317+frame*(i%5+1)*1.3)%1920} r={1.5+(i%5)*1.3} fill={accent} opacity={.18+(i%5)*.13}/>)}</svg>;
-const Orb=({kind,accent,frame})=>{
- const pulse=1+Math.sin(frame*.22)*.07,spin=frame*1.3,base={position:"absolute",top:420,left:250,width:580,height:580,borderRadius:"50%",transform:`scale(${pulse}) rotate(${spin}deg)`};
- if(kind==="sun")return <div style={{...base,background:"radial-gradient(circle at 35% 30%,#fff8d8,#ffbd62 27%,#f05b45 64%,#31152f 76%)",boxShadow:"0 0 220px #ff9a4dcc"}}/>;
- if(kind==="moon")return <div style={{...base,background:"radial-gradient(circle at 32% 28%,#eeeaff,#9b91bd 45%,#272746 75%)",boxShadow:"0 0 150px #a78bfa99"}}/>;
- if(kind==="light")return <div style={{...base,border:"20px solid "+accent,boxShadow:`0 0 90px ${accent},inset 0 0 100px ${accent}66`,background:"repeating-conic-gradient(from 0deg,#a78bfa22 0deg 8deg,transparent 8deg 18deg)"}}/>;
- if(kind==="portal")return <div style={{...base,border:"34px solid "+accent,boxShadow:`0 0 40px ${accent},0 0 150px ${accent}88,inset 0 0 120px ${accent}88`,transform:`scale(${pulse}) rotate(${spin*2}deg)`,background:"repeating-radial-gradient(circle,transparent 0 24px,#ff648f22 26px 30px)"}}/>;
- if(kind==="end")return <div style={{...base,background:"radial-gradient(circle at 35% 30%,#a9f4ff,#2663a6 45%,#080d27 75%)",boxShadow:"0 0 220px #37cfff99"}}/>;
- return <div style={{...base,background:"radial-gradient(circle at 32% 28%,#a7f4ff,#2872a6 35%,#101a42 70%)",boxShadow:"0 0 190px #42cfff88"}}><div style={{position:"absolute",inset:-45,border:"5px solid "+accent,borderRadius:"50%",transform:`rotateX(68deg) rotate(${spin}deg)`}}/></div>;
-};
-const Impact=({color,frame})=>{
- const p=(frame%9)/9,scale=interpolate(p,[0,.2,1],[.25,1.8,2.4]),opacity=interpolate(p,[0,.12,.55,1],[0,.8,.2,0]);
- return <div style={{position:"absolute",inset:0,pointerEvents:"none",opacity,background:`radial-gradient(circle at 50% 49%,transparent 0 12%,${color} 12.5% 13.5%,transparent 14% 25%,${color} 25.5% 26%,transparent 27%)`,transform:`scale(${scale})`,mixBlendMode:"screen"}}/>;
-};
-const BeatCaption=({frame})=>{
- const beat=beats.filter(b=>b.f<=frame).slice(-1)[0]||beats[0],local=frame-beat.f;
- const pop=spring({frame:local,fps:30,config:{damping:9,stiffness:220}});
- const opacity=interpolate(local,[0,3,8,9],[0,1,1,0],{extrapolateRight:"clamp"});
- return <div style={{position:"absolute",top:790,left:55,right:55,textAlign:"center",opacity,transform:`scale(${interpolate(pop,[0,1],[.55,1])}) rotate(${Math.sin(local)*2}deg)`,fontFamily:"Arial Black,Arial,sans-serif",fontWeight:1000,fontSize:beat.t.length>20?53:76,lineHeight:1.04,color:beat.c,textShadow:"0 7px 0 #11172c,0 12px 35px #000",WebkitTextStroke:"2px #10172d"}}>{beat.t}</div>;
-};
 const Scene=({scene,index})=>{
- const frame=useCurrentFrame(),{fps}=useVideoConfig(),enter=spring({frame:frame-2,fps,config:{damping:12,stiffness:150}});
- const zoom=interpolate(frame,[0,150],[1.24,1.0],{extrapolateRight:"clamp"}),flash=frame%9<2?interpolate(frame%9,[0,2],[.24,0]):0,shake=frame%9<3?Math.sin(frame*8)*13:0;
- const fade=interpolate(frame,[0,3,147,150],[0,1,1,0],{extrapolateRight:"clamp"});
- return <AbsoluteFill style={{background:"linear-gradient(155deg,#050817 0%,#111936 52%,#080b19 100%)",opacity:fade,overflow:"hidden"}}>
-  <div style={{position:"absolute",inset:0,background:`radial-gradient(ellipse at 50% 43%,${scene.accent}44,transparent 62%)`}}/>
-  <ParticleField accent={scene.accent} frame={frame}/>
-  <div style={{position:"absolute",inset:0,transform:`translateX(${shake}px) scale(${zoom})`}}><Orb kind={scene.kind} accent={scene.accent} frame={frame}/></div>
-  <div style={{position:"absolute",top:140,left:65,right:65,display:"flex",alignItems:"center",gap:18,transform:`translateY(${interpolate(enter,[0,1],[40,0])}px)`}}>
-   <div style={{width:18,height:18,borderRadius:20,background:scene.accent,boxShadow:`0 0 28px ${scene.accent}`}}/><div style={{fontFamily:"Arial Black,Arial,sans-serif",fontSize:29,fontWeight:900,letterSpacing:4,color:scene.accent}}>{scene.eyebrow}</div>
+ const frame=useCurrentFrame(),{fps}=useVideoConfig();
+ const enter=spring({frame:frame-4,fps,config:{damping:18,stiffness:90}});
+ const zoom=interpolate(frame,[0,150],[1.015,1.075],{extrapolateRight:"clamp"});
+ const fade=interpolate(frame,[0,10,140,150],[0,1,1,0],{extrapolateRight:"clamp"});
+ const beat=beats.find(b=>b.f>=index*150 && b.f<index*150+150);
+ const localBeat=beat?beat.f-index*150:-999;
+ const pop=frame>=localBeat && frame<localBeat+18;
+ const popScale=pop?1+Math.sin((frame-localBeat)/18*Math.PI)*0.07:1;
+ return <AbsoluteFill style={{background:"linear-gradient(160deg,#080d19 0%,#111b2b 55%,#080b14 100%)",opacity:fade,overflow:"hidden"}}>
+  <div style={{position:"absolute",inset:0,background:`radial-gradient(ellipse at 50% 42%,${scene.accent}24,transparent 65%)`}}/>
+  <div style={{position:"absolute",top:105,left:58,right:58,fontFamily:"Arial,sans-serif",fontSize:25,fontWeight:700,letterSpacing:3,color:scene.accent,opacity:interpolate(enter,[0,1],[0,1])}}>{scene.eyebrow}</div>
+  <div style={{position:"absolute",top:230,left:0,right:0,height:850,transform:`scale(${zoom*interpolate(enter,[0,1],[.96,1])}) scale(${popScale})`,opacity:interpolate(enter,[0,1],[0,1])}}>
+   <Img src={staticFile(scene.asset)} style={{width:"100%",height:"100%",objectFit:"contain"}}/>
   </div>
-  <BeatCaption frame={index*150+frame}/>
-  <div style={{position:"absolute",left:70,right:70,top:1110,transform:`translateY(${interpolate(enter,[0,1],[120,0])}px) scale(${1+Math.sin(frame*.35)*.012})`}}>
-   <div style={{fontFamily:"Arial Black,Arial,sans-serif",fontSize:79,lineHeight:1.02,fontWeight:1000,letterSpacing:-3,color:"#fff",whiteSpace:"pre-line",textShadow:"0 8px 0 #121a35,0 16px 35px #000"}}>{scene.title}</div>
-   <div style={{marginTop:25,width:220,height:11,background:scene.accent,borderRadius:10,boxShadow:`0 0 35px ${scene.accent}`,transform:`scaleX(${.55+.45*Math.abs(Math.sin(frame*.19))})`,transformOrigin:"left"}}/>
-   <div style={{marginTop:25,fontFamily:"Arial,sans-serif",fontSize:35,lineHeight:1.2,fontWeight:700,color:"#eaf2ff",maxWidth:900}}>{scene.sub}</div>
+  <div style={{position:"absolute",left:66,right:66,top:1110,transform:`translateY(${interpolate(enter,[0,1],[36,0])}px)`}}>
+   <div style={{fontFamily:"Arial Black,Arial,sans-serif",fontSize:77,lineHeight:1.02,fontWeight:900,letterSpacing:-2,color:"#fff",whiteSpace:"pre-line",textShadow:"0 7px 22px #000"}}>{scene.title}</div>
+   <div style={{marginTop:22,width:150,height:7,background:scene.accent,borderRadius:8}}/>
+   <div style={{marginTop:24,fontFamily:"Arial,sans-serif",fontSize:34,lineHeight:1.25,fontWeight:600,color:"#e5edf8"}}>{scene.sub}</div>
   </div>
-  <div style={{position:"absolute",bottom:80,left:65,right:65,height:9,background:"#ffffff22",borderRadius:9,overflow:"hidden"}}><div style={{height:"100%",width:`${(index*150+frame)/900*100}%`,background:scene.accent,boxShadow:`0 0 20px ${scene.accent}`}}/></div>
-  <Impact color={scene.accent} frame={frame}/>
-  {flash>0&&<div style={{position:"absolute",inset:0,background:scene.accent,opacity:flash,mixBlendMode:"screen"}}/>}
+  <div style={{position:"absolute",bottom:78,left:65,right:65,height:5,background:"#ffffff20",borderRadius:8}}>
+   <div style={{height:"100%",width:`${(index*150+frame)/900*100}%`,background:scene.accent,borderRadius:8}}/>
+  </div>
  </AbsoluteFill>;
 };
-export const TikTokVideo=()=> <AbsoluteFill style={{background:"#070b1c"}}>
+const Callout=()=>{
+ const frame=useCurrentFrame(),beat=beats.filter(b=>b.f<=frame).slice(-1)[0];
+ if(!beat || frame-beat.f>24)return null;
+ const local=frame-beat.f;
+ const opacity=interpolate(local,[0,4,19,24],[0,1,1,0],{extrapolateRight:"clamp"});
+ const scale=spring({frame:local,fps:30,config:{damping:15,stiffness:180}});
+ return <div style={{position:"absolute",top:870,left:70,right:70,textAlign:"center",opacity,transform:`scale(${interpolate(scale,[0,1],[.88,1])})`,fontFamily:"Arial Black,Arial,sans-serif",fontSize:56,fontWeight:900,color:"#fff",textShadow:"0 4px 20px #000",background:"#101827dd",border:`2px solid ${beat.c}`,borderRadius:22,padding:"20px 14px"}}>{beat.t}</div>;
+};
+export const TikTokVideo=()=> <AbsoluteFill style={{background:"#080d19"}}>
  {scenes.map((scene,index)=><Sequence key={index} from={index*150} durationInFrames={150}><Scene scene={scene} index={index}/></Sequence>)}
- <Audio src={staticFile("voice.mp3")} volume={1}/><Audio src={staticFile("music.wav")} volume={0.32}/>
+ <Callout/>
+ <Audio src={staticFile("voice.mp3")} volume={1}/>
+ <Audio src={staticFile("music.wav")} volume={0.17}/>
+ <Audio src={staticFile("sfx.wav")} volume={0.55}/>
 </AbsoluteFill>;
