@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 import requests
+from telegram_review import send_for_review
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
@@ -57,7 +58,7 @@ def get_trends():
     return trends
 
 
-def ask_gemini(trends):
+def ask_gemini(trends, rejected=None):
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     prompt = f"""
 Eres el responsable editorial de una cuenta española de TikTok que publica vídeos cortos
@@ -65,6 +66,9 @@ Eres el responsable editorial de una cuenta española de TikTok que publica víd
 Analiza esta lista de tendencias de Google Trends España como señales de actualidad
 (no afirmes que son tendencias internas de TikTok ni inventes métricas):
 {trends}
+PROPUESTAS QUE EL USUARIO YA HA RECHAZADO EN ESTA SESIÓN (NO REPETIR):
+{rejected or []}
+Si el usuario rechazó una idea, elige otra de un contexto completamente distinto.
 
 Elige la oportunidad más adecuada para un vídeo de TikTok de 30-45 segundos.
 Prioriza: interés amplio, posibilidad de contarlo visualmente con escenas generadas por IA,
@@ -113,8 +117,25 @@ def main():
         "text": "📈 TikTok Autopilot está analizando las tendencias de España y preparando una idea de vídeo con IA..."
     })
     trends = get_trends()
-    idea = ask_gemini(trends)
-    send_long_message(chat_id, "🎬 PROPUESTA DE VÍDEO IA\n\n" + idea)
+    rejected = []
+    for attempt in range(3):
+        idea = ask_gemini(trends, rejected)
+        choice = send_for_review(
+            TELEGRAM_BOT_TOKEN,
+            chat_id,
+            "🎬 PROPUESTA DE VÍDEO IA\\n\\n" + idea + "\\n\\n¿Qué hacemos con esta propuesta?",
+        )
+        if choice == "yes":
+            telegram("sendMessage", {"chat_id": chat_id, "text": "✅ Idea aprobada. Para generar el vídeo, ejecuta el workflow «Generate trend-based video»; allí también podrás aprobar antes del render."})
+            break
+        if choice == "cancel":
+            telegram("sendMessage", {"chat_id": chat_id, "text": "🛑 Propuesta cancelada. No se ha generado ningún vídeo."})
+            break
+        if choice == "timeout":
+            break
+        rejected.append(idea[:1200])
+    else:
+        telegram("sendMessage", {"chat_id": chat_id, "text": "No he encontrado otra propuesta suficientemente diferente. Lo dejamos aquí."})
     print(f"Análisis completado. Tendencias recibidas: {len(trends)}")
 
 
