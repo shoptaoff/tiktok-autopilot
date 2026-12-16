@@ -46,3 +46,14 @@ Se ha añadido un prototipo de renderizado en la nube con Remotion y React. Gene
 5. También estará disponible como artefacto de Actions durante 7 días.
 
 Requisitos: deben seguir configurados los secretos `GEMINI_API_KEY` y `TELEGRAM_BOT_TOKEN`. Este prototipo usa una narración de demostración y escenas diseñadas mediante código; todavía no analiza automáticamente vídeos de referencia ni genera escenas fotorrealistas con un modelo de vídeo. La banda sonora es ambiental y se genera mediante código; no es una canción comercial. Las escenas de esta primera prueba son motion graphics con profundidad visual, no generación fotorrealista ni 3D avanzado. Los renders están sujetos a los límites gratuitos de GitHub Actions y Edge TTS es un servicio externo cuya disponibilidad puede cambiar.
+
+
+## Cuarta fase: vídeo generado desde tendencias
+
+El workflow **TikTok Autopilot - Generate trend-based video** hace el proceso completo: lee el feed público de Google Trends España, Gemini selecciona un tema actual, escribe un guion específico, crea seis escenas y rótulos rápidos, Remotion renderiza el vídeo vertical y Telegram recibe el MP4. Ya no utiliza el guion fijo del vídeo de demostración.
+
+1. Abre Actions.
+2. Ejecuta **TikTok Autopilot - Generate trend-based video**.
+3. Revisa en Telegram la tendencia seleccionada y el vídeo final.
+
+Google Trends es una señal de actualidad, no una lista oficial de tendencias internas de TikTok. La selección puede no coincidir con el contenido más viral de TikTok en ese momento.
