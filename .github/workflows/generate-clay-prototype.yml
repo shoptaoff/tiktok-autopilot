@@ -1,0 +1,47 @@
+name: TikTok Autopilot - Clay animation prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-clay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install renderer
+        run: npm install
+      - name: Render clay prototype
+        run: |
+          mkdir -p out
+          npx remotion render src/index.jsx ClayPrototype out/clay-prototype.mp4 --codec=h264 --crf=20 --log=error
+      - name: Send prototype to Telegram
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token=os.environ["TELEGRAM_BOT_TOKEN"]
+          with open("out/clay-prototype.mp4","rb") as video:
+              response=requests.post(f"https://api.telegram.org/bot{token}/sendVideo",
+                  data={"chat_id": os.environ.get("TELEGRAM_CHAT_ID","")},
+                  files={"video":video}, timeout=180)
+          print(response.text)
+          PY
+      - name: Save prototype artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-animation-prototype
+          path: out/clay-prototype.mp4
+          if-no-files-found: warn
+          retention-days: 7
