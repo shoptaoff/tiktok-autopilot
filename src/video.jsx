@@ -64,5 +64,6 @@ export const TikTokVideo = () => (
       <Scene scene={scene} index={index}/>
     </Sequence>)}
     <Audio src={staticFile("voice.mp3")} volume={1}/>
+    <Audio src={staticFile("music.wav")} volume={0.28}/>
   </AbsoluteFill>
 );
