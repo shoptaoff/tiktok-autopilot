@@ -1,136 +1,115 @@
-import json
-import os
-import re
-import sys
-import xml.etree.ElementTree as ET
+import json, os, re, sys, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-
 import requests
 
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
-TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-TELEGRAM_API = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
-TRENDS_RSS = "https://trends.google.com/trending/rss?geo=ES"
-PALETTE = ["#58e8ff", "#ffbd55", "#a78bfa", "#68f0bd", "#ff648f", "#ff8755"]
-KINDS = ["earth", "sun", "light", "moon", "portal", "end"]
-
-def telegram(method, payload=None):
-    r = requests.post(f"{TELEGRAM_API}/{method}", json=payload or {}, timeout=30)
-    r.raise_for_status()
-    data = r.json()
-    if not data.get("ok"):
-        raise RuntimeError(f"Telegram API error: {method}")
-    return data["result"]
-
+GEMINI_API_KEY=os.environ["GEMINI_API_KEY"]
+TELEGRAM_BOT_TOKEN=os.environ["TELEGRAM_BOT_TOKEN"]
+TELEGRAM_API=f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
+GEMINI_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+TRENDS_RSS="https://trends.google.com/trending/rss?geo=ES"
+PALETTE=["#58e8ff","#ffbd55","#a78bfa","#68f0bd","#ff648f","#ff8755"]
+ALLOWED={"svg","g","path","circle","rect","ellipse","line","polyline","polygon","defs","linearGradient","radialGradient","stop","clipPath","mask","filter","feGaussianBlur","feDropShadow","text","tspan"}
+def telegram(method,payload=None):
+ r=requests.post(f"{TELEGRAM_API}/{method}",json=payload or {},timeout=30); r.raise_for_status()
+ d=r.json()
+ if not d.get("ok"): raise RuntimeError(f"Telegram API error: {method}")
+ return d["result"]
 def get_chat_id():
-    data = telegram("getUpdates", {"limit": 50, "timeout": 0})
-    msgs = [x.get("message") or x.get("edited_message") for x in data if x.get("message") or x.get("edited_message")]
-    if not msgs:
-        raise RuntimeError("Envía /start al bot de Telegram y vuelve a ejecutar.")
-    return msgs[-1]["chat"]["id"]
-
+ u=telegram("getUpdates",{"limit":50,"timeout":0})
+ m=[x.get("message") or x.get("edited_message") for x in u if x.get("message") or x.get("edited_message")]
+ if not m: raise RuntimeError("Envía /start al bot y vuelve a ejecutar.")
+ return m[-1]["chat"]["id"]
 def get_trends():
-    r = requests.get(TRENDS_RSS, headers={"User-Agent":"Mozilla/5.0 TikTokAutopilot/1.0"}, timeout=30)
-    r.raise_for_status()
-    root = ET.fromstring(r.content)
-    items = root.findall("./channel/item")
-    rows = []
-    for item in items[:25]:
-        title = (item.findtext("title") or "").strip()
-        traffic = ""
-        for child in item:
-            if child.tag.endswith("approx_traffic"):
-                traffic = (child.text or "").strip()
-        if title:
-            rows.append({"topic":title, "approx_traffic":traffic or "no indicado"})
-    if not rows:
-        raise RuntimeError("Google Trends España no ha devuelto temas.")
-    return rows
-
+ r=requests.get(TRENDS_RSS,headers={"User-Agent":"Mozilla/5.0 TikTokAutopilot/1.0"},timeout=30); r.raise_for_status()
+ root=ET.fromstring(r.content); rows=[]
+ for item in root.findall("./channel/item")[:25]:
+  title=(item.findtext("title") or "").strip(); traffic=""
+  for child in item:
+   if child.tag.endswith("approx_traffic"): traffic=(child.text or "").strip()
+  if title: rows.append({"topic":title,"approx_traffic":traffic or "no indicado"})
+ if not rows: raise RuntimeError("Google Trends España no ha devuelto temas.")
+ return rows
+def clean_svg(raw,index):
+ raw=raw.strip()
+ raw=re.sub(r"^\`\`\`(?:svg|xml)?\\s*|\`\`\`$","",raw,flags=re.I)
+ raw=raw[raw.find("<svg"):] if "<svg" in raw else raw
+ if "</svg>" in raw: raw=raw[:raw.rfind("</svg>")+6]
+ root=ET.fromstring(raw)
+ if root.tag.split("}")[-1]!="svg": raise ValueError(f"Escena {index}: el recurso no es SVG.")
+ for parent in list(root.iter()):
+  for child in list(parent):
+   tag=child.tag.split("}")[-1]
+   if tag not in ALLOWED: parent.remove(child)
+ for el in root.iter():
+  for attr in list(el.attrib):
+   val=el.attrib[attr]
+   if attr.lower().startswith("on") or "javascript:" in val.lower() or "http://" in val.lower() or "https://" in val.lower() or "data:" in val.lower():
+    del el.attrib[attr]
+ root.set("viewBox",root.attrib.get("viewBox","0 0 1080 1000"))
+ root.set("width","1080"); root.set("height","1000")
+ return ET.tostring(root,encoding="unicode")
 def create_concept(trends):
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    prompt = f"""
-Hoy es {today}. Eres director creativo y editor de TikTok en español.
-Estas son tendencias reales del feed público Google Trends España; NO digas que son métricas internas de TikTok:
-{json.dumps(trends, ensure_ascii=False)}
-
-Selecciona la tendencia más apropiada para un vídeo vertical de 30 segundos.
-Prioriza actualidad, interés, potencial visual y retención. Evita tragedias, desinformación,
-consejos médicos/financieros y afirmaciones no verificables. Si la tendencia es una persona,
-evento o noticia, céntrate en hechos confirmados y explica el contexto sin inventar.
-No reutilices el tema de demostración anterior: el vídeo DEBE tratar sobre la tendencia elegida.
-Escribe un guion hablado de unas 65-80 palabras, gancho fuerte en el primer segundo y cierre
-que invite a comentar. Crea exactamente seis escenas de 5 segundos; cada escena debe ser
-específica del tema seleccionado y tener una visualización diferente. Estilo dinámico, visual
-y moderno. Genera exactamente 100 rótulos/captions muy cortos para aparecer cada 9 frames (0,3 s) durante
-los 30 segundos, en orden narrativo. Deben corresponder al guion y no inventar hechos.
-Devuelve exclusivamente JSON válido con esta estructura:
+ today=datetime.now(timezone.utc).strftime("%Y-%m-%d")
+ prompt=f"""
+Fecha {today}. Eres director creativo y editor de vídeos verticales de TikTok en español.
+Feed público de Google Trends España (no son métricas internas de TikTok):
+{json.dumps(trends,ensure_ascii=False)}
+Elige la mejor tendencia para un vídeo de 30 segundos, verificable y visual. Evita tragedias,
+desinformación y consejos médicos/financieros. Explica hechos confirmados, no inventes.
+El vídeo debe ser inequívocamente SOBRE la tendencia elegida. No reutilices temas ni imágenes
+de vídeos anteriores. Escribe 65-75 palabras de narración y seis escenas distintas de 5 s.
+CRÍTICO: para CADA escena crea una ilustración vectorial SVG COMPLETA, original y detallada,
+que represente literalmente lo que se está contando en ESA escena. No hagas círculos abstractos,
+orbes, fondos genéricos, gráficos decorativos ni la misma composición repetida. Si el tema es
+fútbol, dibuja el estadio, balón, jugadores/camiseta sin logos; si es una noticia, dibuja los
+objetos/lugares relevantes; si es cine, representa elementos visuales de esa película sin copiar
+fotogramas ni personajes protegidos exactos; adapta la ilustración al asunto concreto.
+Cada SVG debe tener viewBox="0 0 1080 1000", fondo transparente, estética editorial premium,
+composición clara, profundidad, iluminación y varios elementos concretos. Sin palabras ni letras
+dentro de la ilustración. SVG autocontenido, sin imágenes externas, sin scripts, sin filtros pesados.
+Usa gradientes y paths, que parezca una ilustración profesional y no un icono simple.
+El ritmo debe ser elegante: no pongas textos nuevos cada 0,3 s. Crea solo 10 rótulos breves
+en los momentos importantes del relato. Añade 4 momentos de sonido/impacto como máximo.
+Devuelve SOLO JSON válido con:
 {{
- "trend":"tema elegido exacto",
- "why":"por qué es tendencia y por qué encaja",
- "hook":"gancho",
- "narration":"guion completo hablado en español",
- "description":"descripción TikTok",
- "hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],
- "scenes":[
-  {{"eyebrow":"etiqueta superior breve","title":"TÍTULO\nEN DOS LÍNEAS","sub":"frase breve","visual":"descripción visual específica","kind":"earth"}},
-  ... exactamente 6 escenas ...
- ],
- "captions":["rótulo 1", ... exactamente 100 rótulos ...]
+"trend":"tendencia exacta","why":"motivo","hook":"gancho","narration":"65-75 palabras",
+"description":"descripción TikTok","hashtags":["#..."],
+"scenes":[
+{{"eyebrow":"etiqueta","title":"TÍTULO\nEN DOS LÍNEAS","sub":"frase breve","visual":"qué representa la ilustración","svg":"<svg ...>...</svg>"}},
+... seis escenas ...
+],
+"callouts":["10 rótulos cortos, uno por momento clave"]
 }}
-Para kind usa una de estas opciones según convenga: earth, sun, light, moon, portal, end.
+Los seis SVG deben ser distintos entre sí y directamente reconocibles como escenas de la tendencia.
 """
-    payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.85}}
-    r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=120)
-    if not r.ok:
-        raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
-    raw=r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    data=json.loads(raw)
-    if len(data.get("scenes",[])) != 6 or len(data.get("captions",[])) < 95:
-        raise RuntimeError("Gemini no ha devuelto seis escenas y al menos 45 rótulos.")
-    return data
-
+ payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.8}}
+ r=requests.post(GEMINI_URL,params={"key":GEMINI_API_KEY},json=payload,timeout=180)
+ if not r.ok: raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:700]}")
+ data=json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+ if len(data.get("scenes",[]))!=6 or len(data.get("callouts",[]))<8: raise RuntimeError("Gemini no ha generado seis escenas y al menos ocho rótulos.")
+ return data
 def main():
-    chat_id=get_chat_id()
-    telegram("sendMessage",{"chat_id":chat_id,"text":"📈 Buscando tendencias reales de España y creando un vídeo basado en la tendencia elegida..."})
-    trends=get_trends()
-    idea=create_concept(trends)
-    scenes=[]
-    for i,s in enumerate(idea["scenes"]):
-        scenes.append({
-            "eyebrow":str(s.get("eyebrow","AHORA"))[:38],
-            "title":str(s.get("title",""))[:90],
-            "sub":str(s.get("sub",""))[:130],
-            "accent":PALETTE[i],
-            "kind":s.get("kind") if s.get("kind") in KINDS else KINDS[i]
-        })
-    beats=[]
-    for i,caption in enumerate(idea["captions"][:100]):
-        beats.append({"f":i*9,"t":str(caption).upper()[:48],"c":PALETTE[(i//8)%len(PALETTE)]})
-    if len(beats)<95:
-        raise RuntimeError("Insuficientes rótulos para el montaje.")
-    os.makedirs("src",exist_ok=True)
-    with open("src/generated-content.jsx","w",encoding="utf-8") as f:
-        f.write("export const scenes = "+json.dumps(scenes,ensure_ascii=False)+";\n")
-        f.write("export const beats = "+json.dumps(beats,ensure_ascii=False)+";\n")
-    os.makedirs("assets",exist_ok=True)
-    with open("assets/narration.txt","w",encoding="utf-8") as f:
-        f.write(idea["narration"].strip()+"\n")
-    summary=("🎬 VÍDEO BASADO EN TENDENCIA\n\n"
-      f"🔥 Tendencia: {idea['trend']}\n\n"
-      f"💡 Por qué: {idea.get('why','')}\n\n"
-      f"🎣 Gancho: {idea.get('hook','')}\n\n"
-      f"📝 Descripción: {idea.get('description','')}\n"
-      + " ".join(idea.get("hashtags",[])))
-    telegram("sendMessage",{"chat_id":chat_id,"text":summary[:3900]})
-    with open("trend_metadata.json","w",encoding="utf-8") as f:
-        json.dump({"trend":idea["trend"],"description":idea.get("description",""),"hashtags":idea.get("hashtags",[])},f,ensure_ascii=False,indent=2)
-    print("Tendencia seleccionada:",idea["trend"])
-    print("Escenas:",len(scenes),"Rótulos:",len(beats))
-
+ chat=get_chat_id()
+ telegram("sendMessage",{"chat_id":chat,"text":"📈 Buscando una tendencia y creando seis ilustraciones originales específicas para ella..."})
+ trends=get_trends(); idea=create_concept(trends)
+ os.makedirs("public/scenes",exist_ok=True)
+ scenes=[]
+ for i,s in enumerate(idea["scenes"]):
+  svg=clean_svg(s.get("svg",""),i+1)
+  path=f"public/scenes/scene-{i+1}.svg"
+  with open(path,"w",encoding="utf-8") as f: f.write(svg)
+  scenes.append({"eyebrow":str(s.get("eyebrow",""))[:40],"title":str(s.get("title",""))[:90],"sub":str(s.get("sub",""))[:140],"accent":PALETTE[i],"asset":f"scenes/scene-{i+1}.svg","visual":str(s.get("visual",""))[:250]})
+ beats=[]
+ for i,caption in enumerate(idea["callouts"][:10]):
+  beats.append({"f":i*90+18,"t":str(caption).upper()[:48],"c":PALETTE[i%len(PALETTE)]})
+ with open("src/generated-content.jsx","w",encoding="utf-8") as f:
+  f.write("export const scenes = "+json.dumps(scenes,ensure_ascii=False)+";\n")
+  f.write("export const beats = "+json.dumps(beats,ensure_ascii=False)+";\n")
+ with open("assets/narration.txt","w",encoding="utf-8") as f: f.write(idea["narration"].strip()+"\n")
+ meta={"trend":idea["trend"],"why":idea.get("why",""),"description":idea.get("description",""),"hashtags":idea.get("hashtags",[]),"visuals":[s["visual"] for s in scenes]}
+ with open("trend_metadata.json","w",encoding="utf-8") as f: json.dump(meta,f,ensure_ascii=False,indent=2)
+ telegram("sendMessage",{"chat_id":chat,"text":f"🎬 TENDENCIA ELEGIDA: {idea['trend']}\n\n{idea.get('why','')}\n\nHe creado seis ilustraciones distintas sobre este tema. El vídeo se está montando."})
+ print("Tendencia:",idea["trend"]); print("Ilustraciones temáticas:",len(scenes))
 if __name__=="__main__":
-    try: main()
-    except Exception as e:
-        print(f"ERROR: {e}",file=sys.stderr)
-        raise
+ try: main()
+ except Exception as e: print(f"ERROR: {e}",file=sys.stderr); raise
