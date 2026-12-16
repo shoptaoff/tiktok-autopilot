@@ -32,6 +32,7 @@ jobs:
       - name: Select a real Spain trend and generate script, scenes and captions
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python trend_video.py
 
