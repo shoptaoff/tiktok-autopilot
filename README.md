@@ -31,3 +31,18 @@ El workflow **TikTok Autopilot - Trend scout** consulta Google Trends España, e
 4. Espera el análisis y revisa la propuesta que llega por Telegram.
 
 Esta fase prepara el concepto y los prompts; todavía no genera los clips ni publica en TikTok. Google Trends se utiliza como señal pública de actualidad, no como dato oficial de tendencias internas de TikTok.
+
+
+## Tercera fase: generador de vídeo mediante código
+
+Se ha añadido un prototipo de renderizado en la nube con Remotion y React. Genera un vídeo vertical de 30 segundos (1080 × 1920), con seis escenas animadas, gráficos originales y narración sintética en español mediante Edge TTS. El render se ejecuta en GitHub Actions, no en el ordenador del usuario.
+
+### Probar el primer vídeo
+
+1. Abre **Actions** en el repositorio.
+2. Selecciona **TikTok Autopilot - Generate demo video**.
+3. Pulsa **Run workflow**.
+4. Espera a que termine el render. El vídeo se enviará al chat del bot de Telegram.
+5. También estará disponible como artefacto de Actions durante 7 días.
+
+Requisitos: deben seguir configurados los secretos `GEMINI_API_KEY` y `TELEGRAM_BOT_TOKEN`. Este prototipo usa una narración de demostración y escenas diseñadas mediante código; todavía no analiza automáticamente vídeos de referencia ni genera escenas fotorrealistas con un modelo de vídeo. La música no se incluye en esta primera prueba. Los renders están sujetos a los límites gratuitos de GitHub Actions y Edge TTS es un servicio externo cuya disponibilidad puede cambiar.
