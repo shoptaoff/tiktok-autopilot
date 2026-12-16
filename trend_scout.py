@@ -24,6 +24,9 @@ def telegram(method, payload=None):
 
 
 def get_chat_id():
+    saved = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if saved:
+        return int(saved)
     updates = telegram("getUpdates", {"limit": 50, "timeout": 0})
     messages = [
         item.get("message") or item.get("edited_message")
@@ -31,7 +34,7 @@ def get_chat_id():
         if item.get("message") or item.get("edited_message")
     ]
     if not messages:
-        raise RuntimeError("No encuentro el chat de Telegram. Envía /start al bot y vuelve a ejecutar.")
+        raise RuntimeError("Falta TELEGRAM_CHAT_ID en GitHub Secrets. Añade tu ID de chat para no depender de mensajes pendientes.")
     return messages[-1]["chat"]["id"]
 
 
