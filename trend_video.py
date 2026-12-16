@@ -1,4 +1,4 @@
-import json, os, re, sys, hashlib, unicodedata, xml.etree.ElementTree as ET
+import json, os, re, sys, time, hashlib, unicodedata, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import requests
 from telegram_review import send_for_review
